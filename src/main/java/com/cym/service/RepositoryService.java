@@ -88,11 +88,34 @@ public class RepositoryService {
 			FileUtil.mkdir(dir);
 			ZipUtil.unzip(inputStream, new File(dir), StandardCharsets.UTF_8);
 //			FileUtil.del(temp);
+			// 设置仓库目录权限
+			setRepoPermissions(new File(dir));
 		}
 
 		Repository repository = new Repository();
 		repository.setName(name);
 		sqlHelper.insertOrUpdate(repository);
+	}
+
+	/**
+	 * 递归设置仓库目录权限
+	 * @param file 文件或目录
+	 */
+	private void setRepoPermissions(File file) {
+		if (file.isDirectory()) {
+			file.setReadable(true, false);
+			file.setWritable(true, false);
+			file.setExecutable(true, false);
+			File[] children = file.listFiles();
+			if (children != null) {
+				for (File child : children) {
+					setRepoPermissions(child);
+				}
+			}
+		} else {
+			file.setReadable(true, false);
+			file.setWritable(true, false);
+		}
 	}
 	
 
@@ -100,11 +123,14 @@ public class RepositoryService {
 		// 复制仓库
 		Repository repositoryFrom = sqlHelper.findById(fromCopyId, Repository.class);
 		String fromDir = homeConfig.home + "repo" + File.separator + repositoryFrom.getName();
-		
+
 		String toDir = homeConfig.home + "repo" + File.separator + copyName;
-		
+
 		FileUtil.copyContent(new File(fromDir), new File(toDir), true);
-		
+
+		// 设置仓库目录权限
+		setRepoPermissions(new File(toDir));
+
 		Repository repository = new Repository();
 		repository.setName(copyName);
 		sqlHelper.insertOrUpdate(repository);
